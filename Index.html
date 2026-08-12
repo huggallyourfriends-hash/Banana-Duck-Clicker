@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Banana Duck Clicker</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial;
+        background: linear-gradient(135deg, #ffe97a, #ffcc4d);
+        text-align: center;
+        color: #4a3b00;
+        overflow-x: hidden;
+    }
+
+    h1 {
+        margin-top: 20px;
+        font-size: 50px;
+        text-shadow: 2px 2px #fff;
+    }
+
+    #duck {
+        width: 260px;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+        margin-top: 20px;
+    }
+
+    #duck.clicked {
+        transform: scale(1.15) rotate(3deg);
+    }
+
+    #score {
+        font-size: 40px;
+        margin-top: 10px;
+        font-weight: bold;
+    }
+
+    #shop {
+        background: rgba(255,255,255,0.7);
+        width: 400px;
+        margin: 30px auto;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        max-height: 500px;
+        overflow-y: scroll;
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        margin-top: 10px;
+        font-size: 18px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        background: #ffdd55;
+        color: #4a3b00;
+        transition: 0.2s;
+    }
+
+    button:hover {
+        background: #ffe97a;
+    }
+
+    .bananaParticle {
+        position: absolute;
+        font-size: 30px;
+        color: #ffdd55;
+        animation: rise 0.8s ease-out forwards;
+        pointer-events: none;
+    }
+
+    @keyframes rise {
+        0% { opacity: 1; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-60px); }
+    }
+</style>
+</head>
+<body>
+
+<h1>🍌 Banana Duck Clicker 🦆</h1>
+
+<img id="duck" src="https://i.imgur.com/3aDRhNb.jpeg">
+
+<div id="score">Bananas: 0</div>
+
+<div id="shop">
+    <h2>Upgrades</h2>
+    <div id="upgradeList"></div>
+</div>
+
+<audio id="clickSound">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7b8e2b4e65.mp3?filename=click-124467.mp3">
+</audio>
+
+<audio id="upgradeSound">
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_1b8e2b4e65.mp3?filename=pop-124467.mp3">
+</audio>
+
+<script>
+var game = {
+    bananas: 0,
+    perClick: 1,
+    auto: 0
+};
+
+const upgrades = [
+    { name: "Bigger Beak", cost: 50, effect: () => game.perClick += 1 },
+    { name: "Super Beak", cost: 250, effect: () => game.perClick += 5 },
+    { name: "Mega Beak", cost: 1000, effect: () => game.perClick += 20 },
+    { name: "Ultra Beak", cost: 5000, effect: () => game.perClick += 100 },
+    { name: "Banana Juice", cost: 15000, effect: () => game.perClick *= 2 },
+
+    { name: "Auto-Duck", cost: 200, effect: () => game.auto += 1 },
+    { name: "Fast Auto-Duck", cost: 1000, effect: () => game.auto += 5 },
+    { name: "Turbo Auto-Duck", cost: 5000, effect: () => game.auto += 20 },
+    { name: "Duck Factory", cost: 20000, effect: () => game.auto += 100 },
+
+    { name: "Golden Duck", cost: 50000, effect: () => game.perClick *= 2 },
+    { name: "Diamond Duck", cost: 150000, effect: () => game.perClick *= 3 },
+    { name: "Banana Storm", cost: 300000, effect: () => game.perClick += 500 },
+
+    { name: "Banana Planet", cost: 1000000, effect: () => { game.perClick *= 5; game.auto *= 3; }},
+    { name: "Duck God", cost: 5000000, effect: () => { game.perClick *= 10; game.auto *= 10; }},
+    { name: "THE FINAL UPGRADE", cost: 20000000, effect: () => { game.perClick *= 50; game.auto *= 50; }}
+];
+
+const duck = document.getElementById("duck");
+const clickSound = document.getElementById("clickSound");
+const upgradeSound = document.getElementById("upgradeSound");
+
+duck.onclick = function(event) {
+    game.bananas += game.perClick;
+    updateDisplay();
+
+    clickSound.currentTime = 0;
+    clickSound.play();
+
+    duck.classList.add("clicked");
+    setTimeout(() => duck.classList.remove("clicked"), 150);
+
+    spawnBanana(event.clientX, event.clientY);
+};
+
+function spawnBanana(x, y) {
+    const particle = document.createElement("div");
+    particle.classList.add("bananaParticle");
+    particle.innerText = "🍌";
+    particle.style.left = x + "px";
+    particle.style.top = y + "px";
+    document.body.appendChild(particle);
+
+    setTimeout(() => particle.remove(), 800);
+}
+
+function buyUpgrade(index) {
+    const upg = upgrades[index];
+    if (game.bananas >= upg.cost) {
+        game.bananas -= upg.cost;
+        upg.effect();
+        upg.cost = Math.floor(upg.cost * 2.5);
+
+        upgradeSound.play();
+        updateDisplay();
+        renderUpgrades();
+    }
+}
+
+function renderUpgrades() {
+    const list = document.getElementById("upgradeList");
+    list.innerHTML = "";
+
+    upgrades.forEach((u, i) => {
+        const btn = document.createElement("button");
+        btn.innerHTML = `${u.name}<br>Cost: ${u.cost}`;
+        btn.onclick = () => buyUpgrade(i);
+        list.appendChild(btn);
+    });
+}
+
+setInterval(() => {
+    game.bananas += game.auto;
+    updateDisplay();
+}, 1000);
+
+function updateDisplay() {
+    document.getElementById("score").innerText = "Bananas: " + game.bananas;
+}
+
+renderUpgrades();
+</script>
+
+</body>
+</html>
